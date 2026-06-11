@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manuscript — Word Processor</title>
+
+<link rel="icon" type="image/svg+xml" href="Manuscript Logo (1).svg">
+
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d0c0b;--bg2:#141311;--bg3:#1a1916;
+  --gold:#c9a96e;--gold-dim:#8a6d42;
+  --accent:#c0522a; /* Dynamic secondary color controlled via JS */
+  --text:#e8e0d0;--text-dim:#9a8f7a;--text-muted:#5a5248;
+  --border:rgba(201,169,110,0.12);--border-h:rgba(201,169,110,0.28);
+  --serif:'Cormorant Garamond',Georgia,serif;
+}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font-family:var(--serif);font-size:18px;line-height:1.8;min-height:100vh;overflow-x:hidden}
+
+/* ── CLASSIC EDITORIAL TOOLBAR ── */
+#toolbar{
+  position:fixed;top:0;left:0;right:0;z-index:200;
+  background:rgba(13,12,11,0.96);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-bottom:1px solid rgba(201,169,110,0.06);
+  display:flex;align-items:center;flex-wrap:nowrap;
+  padding:0 32px;height:60px;gap:4px;user-select:none;
+}
+.tb-brand{
+  font-family:var(--serif);font-size:12px;text-transform:uppercase;font-weight:400;
+  letter-spacing:.32em;color:var(--gold);white-space:nowrap;margin-right:20px;
+}
+.tb-sep{
+  width:1px;height:22px;
+  background:linear-gradient(to bottom, transparent, rgba(201,169,110,0.15), transparent);
+  margin:0 12px;flex-shrink:0
+}
+.tb-group{
+  display:flex;align-items:center;gap:3px;flex-shrink:0;
+}
+
+/* Custom Select Wrapper for elegant custom arrow */
+.tb-sel-wrap {
+  position:relative;display:inline-block;
+}
+.tb-sel-wrap::after {
+  content:'\203A';font-family:var(--serif);font-size:15px;color:var(--text-muted);
+  position:absolute;right:4px;top:46%;transform:translateY(-50%) rotate(90deg);
+  pointer-events:none;transition:color .15s;
+}
+.tb-sel-wrap:hover::after {color:var(--gold)}
+
+/* Select fields */
+.tb-sel{
+  background:transparent;border:none;
+  color:var(--text-dim);font-size:14px;letter-spacing:.04em;
+  padding:0 20px 0 4px;cursor:pointer;outline:none;
+  height:32px;appearance:none;-webkit-appearance:none;
+  font-family:var(--serif);transition:color .2s;
+}
+.tb-sel:hover{color:var(--gold)}
+.tb-sel option{background:#0d0c0b;color:var(--text);font-family:var(--serif);padding:8px}
+#style-sel{min-width:110px}
+#size-sel{min-width:45px}
+#color-sel{min-width:42px; font-weight: 500;}
+#opacity-sel{min-width:58px;}
+
+/* Color Picker Indicator Underline Dynamic Style */
+.color-picker-container {
+  position: relative;
+  display: inline-block;
+}
+.color-indicator-line {
+  position: absolute;
+  bottom: 6px;
+  left: 4px;
+  width: 12px;
+  height: 2px;
+  background: var(--accent);
+  pointer-events: none;
+  transition: background 0.25s ease;
+}
+
+/* Size block absolute swap container */
+.size-container {
+  position:relative;width:45px;height:32px;flex-shrink:0;
+}
+#size-custom {
+  position:absolute;top:3px;left:0;width:100%;height:26px;
+  background:#141311;border:1px solid rgba(201,169,110,0.2);border-radius:2px;
+  color:var(--gold);font-family:var(--serif);font-size:13px;text-align:center;
+  outline:none;display:none;z-index:2;
+}
+
+/* Formatter Buttons */
+.tb-btn{
+  background:none;border:none;color:var(--text-dim);cursor:pointer;
+  border-radius:2px;transition:color .15s, background .15s;
+  display:flex;align-items:center;justify-content:center;
+  height:30px;width:30px;flex-shrink:0;
+}
+.tb-btn:hover{color:var(--gold);background:rgba(201,169,110,.04)}
+.tb-btn.on{color:var(--gold);background:rgba(201,169,110,.08)}
+
+.btn-b{font-weight:700;font-family:var(--serif);font-size:15px}
+.btn-i{font-style:italic;font-family:var(--serif);font-size:15px}
+.btn-u{text-decoration:underline;text-decoration-color:rgba(201,169,110,0.4);text-underline-offset:3px;font-family:var(--serif);font-size:15px}
+.btn-s{text-decoration:line-through;text-decoration-color:rgba(201,169,110,0.4);font-family:var(--serif);font-size:15px}
+
+/* Dynamic State Color for button logo 'A' */
+.btn-g{
+  font-family:var(--serif);font-size:15px;
+  color: var(--text); 
+  font-weight:500;font-style:italic;transition:color 0.2s ease;
+}
+.btn-g.active-accent {
+  color: var(--accent); 
+}
+
+.tb-spacer{flex:1}
+.tb-save-group {
+  display:flex;align-items:center;gap:6px;
+}
+.tb-save{
+  background:transparent;border:1px solid rgba(201,169,110,0.2);color:var(--gold-dim);
+  font-family:var(--serif);font-size:11px;letter-spacing:.22em;text-transform:uppercase;
+  padding:0 16px;height:32px;border-radius:2px;cursor:pointer;transition:all .2s;
+  flex-shrink:0;display:flex;align-items:center;
+}
+.tb-save:hover{background:rgba(201,169,110,.04);border-color:var(--gold);color:var(--gold);box-shadow:0 0 10px rgba(201,169,110,0.1)}
+
+/* ── DOCUMENT SIDEBAR EXPLORER ── */
+#sidebar-panel {
+  position:fixed;top:60px;left:0;bottom:0;width:280px;
+  background:rgba(13,12,11,0.98);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+  border-right:1px solid rgba(201,169,110,0.08);
+  z-index:190;transform:translateX(-100%);
+  transition:transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  padding:24px;display:flex;flex-direction:column;gap:18px;
+}
+#sidebar-panel.open { transform:translateX(0); }
+.sb-header {
+  font-family:var(--serif);font-size:11px;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--gold);border-bottom:1px solid rgba(201,169,110,0.1);
+  padding-bottom:10px;display:flex;justify-content:space-between;align-items:center;
+}
+.sb-list {
+  flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;
+}
+.sb-item {
+  background:rgba(201,169,110,0.02);border:1px solid rgba(201,169,110,0.05);
+  padding:10px 14px;border-radius:3px;cursor:pointer;display:flex;
+  justify-content:space-between;align-items:center;transition:all 0.2s;
+}
+.sb-item:hover {
+  background:rgba(201,169,110,0.05);border-color:rgba(201,169,110,0.15);
+}
+.sb-item.active {
+  border-color:var(--accent);background:rgba(from var(--accent) r g b / 0.04);
+}
+.sb-meta-box {
+  display:flex;flex-direction:column;gap:2px;overflow:hidden;flex:1;
+}
+.sb-doc-title {
+  font-size:14px;color:var(--text);font-weight:400;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;
+}
+.sb-doc-date {
+  font-size:11px;color:var(--text-muted);font-style:italic;
+}
+.sb-del-btn {
+  background:none;border:none;color:var(--text-muted);cursor:pointer;
+  font-size:14px;padding:4px;transition:color 0.15s;margin-left:8px;
+}
+.sb-del-btn:hover { color:#b82525; }
+
+/* Import/Export buttons within Explorer panel */
+.sb-action-btn {
+  background:transparent;border:1px solid rgba(201,169,110,0.15);
+  color:var(--text-dim);font-family:var(--serif);font-size:12px;
+  text-align:center;padding:8px;border-radius:2px;cursor:pointer;
+  transition:all 0.2s;text-transform:uppercase;letter-spacing:0.08em;
+}
+.sb-action-btn:hover {
+  border-color:var(--gold);color:var(--gold);background:rgba(201,169,110,0.02);
+}
+
+/* ── TITLE BANNER ── */
+#title-banner{padding:130px 0 56px;text-align:center;position:relative}
+#title-banner::after{
+  content:'';display:block;width:1px;height:56px;
+  background:linear-gradient(to bottom,transparent,var(--accent),transparent);
+  margin:36px auto 0;transition: background 0.3s ease;
+}
+#doc-subtitle{
+  font-family:var(--serif);font-size:12px;letter-spacing:.22em;
+  color:var(--text-muted);text-transform:uppercase;
+  margin-bottom:28px;display:block;outline:none;font-weight:300;
+}
+#doc-title{
+  font-family:var(--serif);font-size:clamp(50px,8vw,86px);
+  font-weight:300;line-height:1.05;color:var(--text);
+  outline:none;display:block;min-height:1em;cursor:text;
+}
+#doc-title .accent{color:var(--accent);font-style:italic;transition: color 0.3s ease;}
+#doc-meta{
+  margin-top:24px;font-family:var(--serif);font-style:italic;
+  font-size:13px;color:var(--text-muted);outline:none;
+}
+#doc-meta span{padding:0 6px}
+#doc-meta span::before{content:'•';margin-right:12px;opacity:.35}
+#doc-meta span:first-child::before{content:'';margin:0}
+
+/* ── PAGE WRAP ── */
+#page-wrap{max-width:740px;margin:0 auto;padding:0 40px 120px;width:100%}
+
+/* ── EDITOR ── */
+#editor{outline:none;min-height:60vh;caret-color:var(--gold)}
+#editor p{margin-bottom:.12em;color:var(--text);font-size:18px;line-height:1.85}
+#editor p:empty{min-height:1.85em}
+#editor p.spacer{margin-top:1.4em}
+
+#editor blockquote{
+  border-left:2px solid var(--accent);margin:28px 0;
+  padding:4px 0 4px 26px;font-style:italic;font-size:20px;line-height:1.7;
+  transition: border-color 0.25s ease;
+}
+#editor .pullquote{
+  text-align:center;font-family:var(--serif);font-size:28px;
+  font-style:italic;line-height:1.5;margin:56px 0;
+}
+#editor .divider{
+  text-align:center;color:var(--gold-dim);letter-spacing:.5em;
+  margin:44px 0;font-size:10px;
+}
+
+/* ── UPDATED UNDERLINE & STRIKETHROUGH IN EDITOR ── */
+
+/* Elegant Gradient Underline */
+#editor u, #editor [style*="underline"] {
+  text-decoration: none; /* Turn off default browser underline */
+  background-image: linear-gradient(
+    to right, 
+    transparent 0%, 
+    var(--accent) 20%, 
+    var(--accent) 80%, 
+    transparent 100%
+  );
+  background-position: 0 95%; /* Adjust height position relative to text baseline */
+  background-size: 100% 2px;   /* Width is full, thickness is 2px */
+  background-repeat: no-repeat;
+  display: inline;
+  padding-bottom: 2px;         /* Adds breathing room for the line */
+}
+
+/* Elegant Gradient Strikethrough */
+#editor s, #editor strike, #editor [style*="line-through"] {
+  text-decoration: none; /* Turn off default browser strikethrough */
+  background-image: linear-gradient(
+    to right, 
+    transparent 0%, 
+    var(--accent) 15%, 
+    var(--accent) 85%, 
+    transparent 100%
+  );
+  background-position: 0 52%; /* Positions the line right through the center of the text */
+  background-size: 100% 2px;   /* Thickness is 2px */
+  background-repeat: no-repeat;
+  display: inline;
+}
+
+/* Dynamic structural accent text token */
+#editor .accent-text {
+  color: var(--accent) !important;
+  transition: color 0.25s ease;
+}
+#editor strong,#editor b{font-weight:600}
+#editor h1{font-family:var(--serif);font-size:42px;font-weight:300;margin:60px 0 22px;line-height:1.15}
+
+/* Section labels */
+#editor h2{
+  font-family:var(--serif);font-size:13px;letter-spacing:.18em;font-weight:300;
+  color:var(--accent);text-transform:uppercase;
+  margin:44px 0 18px;border-bottom:.5px solid var(--accent);padding-bottom:9px;
+  transition: color 0.25s ease, border-color 0.25s ease;
+}
+#editor h3{font-family:var(--serif);font-size:26px;font-style:italic;margin:32px 0 14px}
+
+/* footer */
+#doc-footer{text-align:center;padding:56px 0 36px;border-top:.5px solid var(--border);margin-top:72px}
+#footer-end{font-family:var(--serif);font-size:12px;letter-spacing:.22em;color:var(--text-muted);font-weight:300;font-style:italic}
+
+/* word count */
+#word-count{
+  position:fixed;bottom:20px;right:28px;
+  font-family:var(--serif);font-size:12px;letter-spacing:.1em;color:var(--text-muted);font-style:italic;
+  background:rgba(10,9,8,.88);padding:5px 12px;
+  border:.5px solid var(--border);border-radius:2px;backdrop-filter:blur(8px);
+}
+
+/* toast */
+#toast{
+  position:fixed;bottom:20px;left:50%;
+  transform:translateX(-50%) translateY(16px);
+  background:rgba(201,169,110,.1);border:.5px solid var(--gold-dim);
+  color:var(--gold);font-family:var(--serif);font-size:12px;letter-spacing:.12em;font-style:italic;
+  padding:7px 18px;border-radius:2px;opacity:0;
+  transition:opacity .3s,transform .3s;pointer-events:none;z-index:999;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ── Dividers ── */
+#editor .dot-divider{
+  text-align:center;color:var(--accent);letter-spacing:.55em;
+  margin:44px 0;font-size:13px;user-select:none;pointer-events:none;
+  transition: color 0.25s ease;
+}
+#editor .line-divider{
+  border:none;border-top:.5px solid var(--accent);
+  margin:44px 0;opacity:.45;pointer-events:none;
+  transition: border-color 0.25s ease;
+}
+
+/* ── Banner placeholders ── */
+#doc-subtitle[data-placeholder]:empty::before{content:attr(data-placeholder);color:var(--text-muted);pointer-events:none}
+#doc-title[data-placeholder]:empty::before{content:attr(data-placeholder);color:rgba(232,224,208,.15);pointer-events:none}
+#doc-meta[data-placeholder]:empty::before{content:attr(data-placeholder);color:var(--text-muted);pointer-events:none;font-style:italic}
+
+::selection{background:rgba(201,169,110,.16)}
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-thumb{background:var(--gold-dim);border-radius:2px}
+[contenteditable]:focus{outline:none}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+#title-banner{animation:fadeUp .8s ease both}
+#page-wrap{animation:fadeUp .8s .18s ease both}
+</style>
+</head>
+<body>
+
+<div id="toolbar">
+  <button class="tb-btn" style="width:auto; padding:0 10px; font-family:var(--serif); font-size:12px; letter-spacing:0.2em; text-transform:uppercase; color:var(--gold);" onclick="toggleSidebar()" title="Toggle Saved Files">Files</button>
+  <button class="tb-btn" style="width:auto; padding:0 10px; font-family:var(--serif); font-size:12px; letter-spacing:0.2em; text-transform:uppercase; color:var(--text-dim);" onclick="createNewFile()" title="Create New Fresh Document">New</button>
+  <div class="tb-sep"></div>
+  <span class="tb-brand">Manuscript</span>
+  <div class="tb-sep"></div>
+  
+  <div class="tb-group">
+    <div class="tb-sel-wrap">
+      <select class="tb-sel" id="style-sel" onmousedown="saveRange()" onchange="applyParaStyle(this.value)">
+        <option value="p">Body Text</option>
+        <option value="line-divider">— Line Divider</option>
+        <option value="dot-divider">· · · Dot Divider</option>
+        <option value="blockquote">Block Quote</option>
+        <option value="pullquote">Pull Quote</option>
+        <option value="h1">Title</option>
+        <option value="h2">Section Label</option>
+        <option value="h3">Subheading</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="tb-sep"></div>
+
+  <div class="tb-group">
+    <div class="size-container">
+      <div class="tb-sel-wrap" id="size-sel-wrap">
+        <select class="tb-sel" id="size-sel" onmousedown="saveRange()" onchange="onSizeSelect(this.value)">
+          <option value="12">12</option>
+          <option value="14">14</option>
+          <option value="16">16</option>
+          <option value="18" selected>18</option>
+          <option value="20">20</option>
+          <option value="24">24</option>
+          <option value="28">28</option>
+          <option value="32">32</option>
+          <option value="36">36</option>
+          <option value="42">42</option>
+          <option value="52">52</option>
+          <option value="64">64</option>
+          <option value="custom">•••</option>
+        </select>
+      </div>
+      <input
+        type="number" id="size-custom"
+        min="6" max="300" placeholder="px"
+        onmousedown="saveRange()"
+        onkeydown="if(event.key==='Enter'){handleCustomSizeSubmit(this.value);}"
+        onblur="handleCustomSizeSubmit(this.value)"
+      >
+    </div>
+  </div>
+
+  <div class="tb-sep"></div>
+
+  <div class="tb-group">
+    <div class="tb-sel-wrap color-picker-container">
+      <select class="tb-sel" id="color-sel" title="Change Secondary Theme Color" onchange="changeSecondaryColor(this.value)">
+        <option value="#c0522a" selected>A &nbsp;(Orange)</option>
+        <option value="#c9a96e">A &nbsp;(Gold)</option>
+        <option value="#b82525">A &nbsp;(Red)</option>
+        <option value="#3b7cb8">A &nbsp;(Blue)</option>
+        <option value="#2e8b57">A &nbsp;(Green)</option>
+        <option value="#d4af37">A &nbsp;(Yellow)</option>
+        <option value="#8a4f91">A &nbsp;(Purple)</option>
+      </select>
+      <div class="color-indicator-line" id="color-line"></div>
+    </div>
+  </div>
+
+  <div class="tb-sep"></div>
+
+  <div class="tb-group">
+    <button class="tb-btn" id="btn-bold"      title="Bold (Ctrl+B)"      onmousedown="e=>e.preventDefault()" onclick="fmtInline('bold')"><span class="btn-b">B</span></button>
+    <button class="tb-btn" id="btn-italic"    title="Italic (Ctrl+I)"    onmousedown="e=>e.preventDefault()" onclick="fmtInline('italic')"><span class="btn-b"><i>I</i></span></button>
+    <button class="tb-btn" id="btn-underline" title="Underline (Ctrl+U)" onmousedown="e=>e.preventDefault()" onclick="fmtInline('underline')"><span class="btn-u">U</span></button>
+    <button class="tb-btn" id="btn-strike"    title="Strikethrough"      onmousedown="e=>e.preventDefault()" onclick="fmtInline('strikeThrough')"><span class="btn-s">S</span></button>
+    <button class="tb-btn" id="btn-gold"      title="Toggle Text Color (White / Optional)" onmousedown="e=>e.preventDefault()" onclick="toggleTextColor()"><span class="btn-g" id="btn-color-logo">A</span></button>
+  </div>
+
+  <div class="tb-sep"></div>
+
+  <div class="tb-group">
+    <button class="tb-btn" title="Align Left"   onmousedown="e=>e.preventDefault()" onclick="fmtAlign('Left')"   style="font-family:var(--serif); font-size:20px; line-height:1;">‹</button>
+    <button class="tb-btn" title="Align Center" onmousedown="e=>e.preventDefault()" onclick="fmtAlign('Center')" style="font-family:var(--serif); font-size:18px; line-height:1;">•</button>
+    <button class="tb-btn" title="Align Right"  onmousedown="e=>e.preventDefault()" onclick="fmtAlign('Right')"  style="font-family:var(--serif); font-size:20px; line-height:1;">›</button>
+  </div>
+
+  <div class="tb-sep"></div>
+
+  <div class="tb-group">
+    <div class="tb-sel-wrap" title="Adjust Layer / Selection Opacity">
+      <select class="tb-sel" id="opacity-sel" onmousedown="saveRange()" onchange="applyOpacity(this.value)">
+        <option value="1.0" selected>100%</option>
+        <option value="0.85">85%</option>
+        <option value="0.70">70%</option>
+        <option value="0.55">55%</option>
+        <option value="0.40">40%</option>
+        <option value="0.25">25%</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="tb-sep"></div>
+
+  <div class="tb-group">
+    <button class="tb-btn" title="Undo (Ctrl+Z)" onmousedown="e=>e.preventDefault()" onclick="document.execCommand('undo')" style="font-family:var(--serif); font-size:16px;">↶</button>
+    <button class="tb-btn" title="Redo (Ctrl+Y)" onmousedown="e=>e.preventDefault()" onclick="document.execCommand('redo')" style="font-family:var(--serif); font-size:16px;">↷</button>
+  </div>
+
+  <div class="tb-spacer"></div>
+  <div class="tb-save-group">
+    <button class="tb-save" style="border-color:rgba(201,169,110,0.1); color:var(--text-muted);" onmousedown="e=>e.preventDefault()" onclick="saveDocAs()">Save As...</button>
+    <button class="tb-save" style="border-color:rgba(192,82,42,0.25); color:var(--text-dim);" onmousedown="e=>e.preventDefault()" onclick="saveAsDocsFile()" title="Export document as an editable Document file native to Word">Save as Docs</button>
+    <button class="tb-save" onmousedown="e=>e.preventDefault()" onclick="saveDoc()">Save</button>
+  </div>
+</div>
+
+<div id="sidebar-panel">
+  <div class="sb-header">
+    <span>File Explorer</span>
+    <span style="cursor:pointer; opacity:0.5;" onclick="toggleSidebar()">✕</span>
+  </div>
+  <div class="sb-list" id="sidebar-list"></div>
+  
+  <button class="sb-action-btn" onclick="triggerDeviceImport()">Open Document from Device...</button>
+  <button class="sb-action-btn" style="border-color:rgba(201,169,110,0.06); font-size:10px; color:var(--text-muted);" onclick="exportActiveFile()">Export Backup</button>
+  <input type="file" id="device-file-input" accept=".docx,.doc,.txt,.json,.html" style="display:none;" onchange="handleDeviceImport(event)">
+</div>
+
+<div id="title-banner">
+  <span id="doc-subtitle" contenteditable="true" data-placeholder="Subtitle or document type…"></span>
+  <div id="doc-title" contenteditable="true" spellcheck="false" data-placeholder="Title"></div>
+  <div id="doc-meta" contenteditable="true" data-placeholder="Author · Date · Notes"></div>
+</div>
+
+<div id="page-wrap">
+  <div id="editor" contenteditable="true" spellcheck="true"><p><br></p></div>
+
+  <div id="doc-footer">
+    <span id="footer-end" contenteditable="true"></span>
+  </div>
+</div>
+
+<div id="word-count">0 words</div>
+<div id="toast">Document saved</div>
+
+<script>
+let savedRange = null;
+let currentDocId = null; 
+const editor = document.getElementById('editor');
+
+function changeSecondaryColor(hexValue) {
+  document.documentElement.style.setProperty('--accent', hexValue);
+  document.getElementById('color-line').style.background = hexValue;
+}
+
+function saveRange() {
+  const sel = window.getSelection();
+  if (sel && sel.rangeCount > 0) {
+    savedRange = sel.getRangeAt(0).cloneRange();
+  }
+}
+
+function restoreRange() {
+  if (!savedRange) return false;
+  const sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(savedRange);
+  return true;
+}
+
+editor.addEventListener('mouseup', saveRange);
+editor.addEventListener('keyup', saveRange);
+editor.addEventListener('selectionchange', saveRange);
+document.addEventListener('selectionchange', () => {
+  const sel = window.getSelection();
+  if (sel && sel.rangeCount > 0 && editor.contains(sel.anchorNode)) {
+    savedRange = sel.getRangeAt(0).cloneRange();
+    updateToolbarState();
+    updateColorButtonState();
+  }
+});
+
+function fmtInline(cmd) {
+  editor.focus();
+  restoreRange();
+  document.execCommand(cmd, false, null);
+  saveRange();
+  updateToolbarState();
+}
+
+function onSizeSelect(val) {
+  const customInput = document.getElementById('size-custom');
+  const selWrap = document.getElementById('size-sel-wrap');
+  if (val === 'custom') {
+    selWrap.style.visibility = 'hidden';
+    customInput.style.display = 'block';
+    customInput.focus();
+  } else {
+    applySize(val + 'px');
+  }
+}
+
+function handleCustomSizeSubmit(val) {
+  const customInput = document.getElementById('size-custom');
+  const selWrap = document.getElementById('size-sel-wrap');
+  const sizeSel = document.getElementById('size-sel');
+  
+  if(val) {
+    applySize(val + 'px');
+  }
+  
+  customInput.style.display = 'none';
+  selWrap.style.visibility = 'visible';
+  sizeSel.value = "18"; 
+}
+
+function applySize(sizeValue) {
+  editor.focus();
+  restoreRange();
+  const sel = window.getSelection();
+  if (!sel || !sel.rangeCount) return;
+  const range = sel.getRangeAt(0);
+  if (range.collapsed) {
+    let block = sel.anchorNode;
+    while (block && block.parentElement !== editor) block = block.parentElement;
+    if (block) block.style.fontSize = sizeValue;
+  } else {
+    wrapSelectionInSpan('fontSize', sizeValue);
+  }
+  saveRange();
+}
+
+function applyOpacity(opacityValue) {
+  editor.focus();
+  restoreRange();
+  const sel = window.getSelection();
+  if (!sel || !sel.rangeCount) return;
+  const range = sel.getRangeAt(0);
+  
+  if (range.collapsed) {
+    let block = sel.anchorNode;
+    while (block && block.parentElement !== editor) block = block.parentElement;
+    if (block) block.style.opacity = opacityValue;
+  } else {
+    wrapSelectionInSpan('opacity', opacityValue);
+  }
+  saveRange();
+  document.getElementById('opacity-sel').value = "1.0"; 
+}
+
+function wrapSelectionInSpan(prop, val) {
+  const sel = window.getSelection();
+  if (!sel || !sel.rangeCount) return;
+  const range = sel.getRangeAt(0);
+  const span = document.createElement('span');
+  span.style[prop] = val;
+  try {
+    const extracted = range.extractContents();
+    span.appendChild(extracted);
+    range.insertNode(span);
+    const newRange = document.createRange();
+    newRange.selectNodeContents(span);
+    sel.removeAllRanges();
+    sel.addRange(newRange);
+    savedRange = newRange.cloneRange();
+  } catch(e) { console.warn(e); }
+}
+
+function updateColorButtonState() {
+  const sel = window.getSelection();
+  if (!sel || !sel.rangeCount) return;
+  
+  let containerNode = sel.anchorNode;
+  if (containerNode && containerNode.nodeType === 3) {
+    containerNode = containerNode.parentNode;
+  }
+  
+  const logo = document.getElementById('btn-color-logo');
+  if (containerNode && containerNode.closest('.accent-text')) {
+    logo.classList.add('active-accent');
+  } else {
+    logo.classList.remove('active-accent');
+  }
+}
+
+function toggleTextColor() {
+  editor.focus();
+  restoreRange();
+  const sel = window.getSelection();
+  if (!sel || !sel.rangeCount || sel.getRangeAt(0).collapsed) return;
+  
+  const range = sel.getRangeAt(0);
+  let containerNode = sel.anchorNode;
+  if (containerNode.nodeType === 3) {
+    containerNode = containerNode.parentNode;
+  }
+  
+  const closestAccentSpan = containerNode.closest('.accent-text');
+  
+  if (closestAccentSpan && editor.contains(closestAccentSpan)) {
+    const parent = closestAccentSpan.parentNode;
+    while (closestAccentSpan.firstChild) {
+      parent.insertBefore(closestAccentSpan.firstChild, closestAccentSpan);
+    }
+    closestAccentSpan.remove();
+    savedRange = null;
+  } else {
+    const span = document.createElement('span');
+    span.className = 'accent-text';
+    try {
+      range.surroundContents(span);
+      savedRange = null;
+    } catch(e) {
+      wrapSelectionInSpan('color', 'var(--accent)');
+    }
+  }
+  updateColorButtonState();
+}
+
+function fmtAlign(dir) {
+  editor.focus();
+  restoreRange();
+  document.execCommand('justify' + dir, false, null);
+}
+
+function applyParaStyle(tag) {
+  editor.focus();
+  restoreRange();
+  const sel = window.getSelection();
+
+  if (tag === 'dot-divider' || tag === 'line-divider') {
+    let anchorNode = sel && sel.anchorNode;
+    let block = anchorNode;
+    while (block && block.parentElement !== editor) block = block.parentElement;
+
+    let el;
+    if (tag === 'dot-divider') {
+      el = document.createElement('div');
+      el.className = 'dot-divider';
+      el.setAttribute('contenteditable', 'false');
+      el.textContent = '· · ·';
+    } else {
+      el = document.createElement('hr');
+      el.className = 'line-divider';
+    }
+    const after = document.createElement('p');
+    after.innerHTML = '<br>';
+    if (block && block.parentElement === editor) {
+      block.after(el);
+      el.after(after);
+    } else {
+      editor.appendChild(el);
+      editor.appendChild(after);
+    }
+    const range = document.createRange();
+    range.setStart(after, 0);
+    range.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(range);
+    savedRange = range.collapse(true);
+    document.getElementById('style-sel').value = 'p';
+    return;
+  }
+
+  if (!sel || !sel.rangeCount) return;
+  let node = sel.anchorNode;
+  while (node && node.parentElement !== editor) node = node.parentElement;
+  if (!node) return;
+
+  let el;
+  if (tag === 'pullquote') {
+    el = document.createElement('div');
+    el.className = 'pullquote';
+    el.innerHTML = node.innerHTML || node.textContent || 'Your pull quote here';
+  } else {
+    el = document.createElement(tag);
+    el.innerHTML = node.innerHTML || node.textContent || '';
+  }
+
+  editor.replaceChild(el, node);
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  range.collapse(false);
+  sel.removeAllRanges();
+  sel.addRange(range);
+  savedRange = range.cloneRange();
+  document.getElementById('style-sel').value = 'p';
+}
+
+function updateToolbarState() {
+  const cmds = ['bold','italic','underline','strikeThrough'];
+  const ids   = ['btn-bold','btn-italic','btn-underline','btn-strike'];
+  cmds.forEach((cmd, i) => {
+    const on = document.queryCommandState(cmd);
+    document.getElementById(ids[i]).classList.toggle('on', on);
+  });
+}
+
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 's') { 
+    e.preventDefault(); 
+    if(e.shiftKey) { saveDocAs(); } else { saveDoc(); }
+    return; 
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'b') { e.preventDefault(); fmtInline('bold'); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'i') { e.preventDefault(); fmtInline('italic'); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'u') { e.preventDefault(); fmtInline('underline'); return; }
+});
+
+editor.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    document.execCommand('insertParagraph');
+  }
+});
+
+function countWords() {
+  const text = editor.innerText || '';
+  const words = text.trim().split(/\s+/).filter(w => w.length > 0).length;
+  document.getElementById('word-count').textContent = words.toLocaleString() + (words === 1 ? ' word' : ' words');
+}
+editor.addEventListener('input', countWords);
+countWords();
+
+/* ── DOCUMENT STORAGE MANAGEMENT SYSTEM ── */
+
+function toggleSidebar() {
+  const panel = document.getElementById('sidebar-panel');
+  panel.classList.toggle('open');
+  if(panel.classList.contains('open')) { renderSidebarList(); }
+}
+
+function getManualsRegistry() {
+  try {
+    return JSON.parse(localStorage.getItem('mss_registry')) || [];
+  } catch(e) { return []; }
+}
+
+function setManualsRegistry(registry) {
+  localStorage.setItem('mss_registry', JSON.stringify(registry));
+}
+
+function generateDocPayload() {
+  let cleanTitle = document.getElementById('doc-title').innerText.trim();
+  if(!cleanTitle) cleanTitle = "Untitled Manuscript";
+
+  return {
+    label: cleanTitle,
+    subtitle: document.getElementById('doc-subtitle').innerHTML,
+    title: document.getElementById('doc-title').innerHTML,
+    meta: document.getElementById('doc-meta').innerHTML,
+    editor: editor.innerHTML,
+    footer: document.getElementById('footer-end').textContent,
+    accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
+    timestamp: new Date().toLocaleDateString('en-US', {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'})
+  };
+}
+
+function createNewFile() {
+  if(currentDocId && !confirm("Start a new document? Make sure your current changes are saved!")) return;
+  
+  currentDocId = null;
+  document.getElementById('doc-subtitle').innerHTML = '';
+  document.getElementById('doc-title').innerHTML = '';
+  document.getElementById('doc-meta').innerHTML = '';
+  editor.innerHTML = '<p><br></p>';
+  document.getElementById('footer-end').textContent = '';
+  
+  changeSecondaryColor('#c0522a'); 
+  document.getElementById('color-sel').value = '#c0522a';
+  
+  countWords();
+  showToast("New blank workspace loaded");
+  if(document.getElementById('sidebar-panel').classList.contains('open')) { renderSidebarList(); }
+}
+
+function saveDoc() {
+  if (!currentDocId) {
+    saveDocAs();
+    return;
+  }
+  
+  const payload = generateDocPayload();
+  localStorage.setItem(currentDocId, JSON.stringify(payload));
+  
+  let registry = getManualsRegistry();
+  const index = registry.findIndex(item => item.id === currentDocId);
+  if (index !== -1) {
+    registry[index].label = payload.label;
+    registry[index].timestamp = payload.timestamp;
+    setManualsRegistry(registry);
+  }
+  
+  showToast("Changes saved");
+  if(document.getElementById('sidebar-panel').classList.contains('open')) { renderSidebarList(); }
+}
+
+function saveDocAs() {
+  let initialLabel = document.getElementById('doc-title').innerText.trim() || "New Manuscript";
+  let promptTitle = prompt("Enter a unique filename/identifier for this file:", initialLabel);
+  if (promptTitle === null) return; 
+  
+  let labelName = promptTitle.trim() || "Untitled Manuscript";
+  const uniqueId = 'mss_file_' + Date.now();
+  
+  currentDocId = uniqueId;
+  const payload = generateDocPayload();
+  payload.label = labelName;
+  
+  localStorage.setItem(uniqueId, JSON.stringify(payload));
+  
+  let registry = getManualsRegistry();
+  registry.push({ id: uniqueId, label: labelName, timestamp: payload.timestamp });
+  setManualsRegistry(registry);
+  
+  showToast("Saved as unique document");
+  renderSidebarList();
+}
+
+function loadSelectedDoc(id) {
+  try {
+    const data = JSON.parse(localStorage.getItem(id));
+    if (!data) return;
+    
+    currentDocId = id;
+    document.getElementById('doc-subtitle').innerHTML = data.subtitle || '';
+    document.getElementById('doc-title').innerHTML = data.title || '';
+    document.getElementById('doc-meta').innerHTML = data.meta || '';
+    editor.innerHTML = data.editor || '<p><br></p>';
+    document.getElementById('footer-end').textContent = data.footer || '';
+    
+    if (data.accent) {
+      changeSecondaryColor(data.accent);
+      document.getElementById('color-sel').value = data.accent;
+    }
+    
+    countWords();
+    showToast("Loaded manuscript");
+    renderSidebarList();
+  } catch(e) { console.error("Could not parse file data", e); }
+}
+
+function deleteSelectedDoc(id, event) {
+  event.stopPropagation(); 
+  if(!confirm("Are you sure you want to permanently delete this document?")) return;
+  
+  localStorage.removeItem(id);
+  let registry = getManualsRegistry();
+  registry = registry.filter(item => item.id !== id);
+  setManualsRegistry(registry);
+  
+  if(currentDocId === id) {
+    currentDocId = null;
+    document.getElementById('doc-subtitle').innerHTML = '';
+    document.getElementById('doc-title').innerHTML = '';
+    document.getElementById('doc-meta').innerHTML = '';
+    editor.innerHTML = '<p><br></p>';
+    document.getElementById('footer-end').textContent = '';
+    countWords();
+  }
+  
+  showToast("Document deleted");
+  renderSidebarList();
+}
+
+/* FIXED EXPORT FUNCTION: Generates true native Word-compliant Rich-Text structures using standard legacy MHTML headers */
+function saveAsDocsFile() {
+  const payload = generateDocPayload();
+  const filename = `${payload.label.toLowerCase().replace(/\s+/g, '_')}.doc`;
+  
+  // Use Microsoft Word compatible schemas to register formatting components cleanly
+  const htmlContent = `
+    <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+    <head>
+      <meta charset="utf-8">
+      <title>${payload.label}</title>
+      <style>
+        @page { size: 8.5in 11in; margin: 1in 1in 1in 1in; }
+        body { font-family: 'Georgia', serif; color: #222222; line-height: 1.6; }
+        h1 { font-size: 32pt; font-weight: normal; margin-bottom: 6pt; text-align: center; }
+        h2 { font-size: 11pt; letter-spacing: 2px; text-transform: uppercase; color: ${payload.accent}; border-bottom: 1px solid ${payload.accent}; padding-bottom: 4px; margin-top: 24pt; }
+        h3 { font-size: 18pt; font-style: italic; font-weight: normal; margin-top: 18pt; }
+        p { font-size: 12pt; margin-bottom: 8pt; }
+        blockquote { border-left: 3px solid ${payload.accent}; padding-left: 14pt; font-style: italic; color: #555555; margin: 18pt 0; }
+        .subtitle { font-size: 10pt; letter-spacing: 2px; text-transform: uppercase; color: #777777; text-align: center; margin-bottom: 12pt; }
+        .meta { font-size: 10pt; font-style: italic; color: #777777; text-align: center; margin-bottom: 30pt; }
+        .pullquote { font-size: 16pt; font-style: italic; text-align: center; margin: 24pt 0; padding: 12pt; }
+        .dot-divider { text-align: center; color: ${payload.accent}; letter-spacing: 6px; margin: 24pt 0; font-size: 14pt; }
+        .line-divider { border: none; border-top: 1px solid ${payload.accent}; margin: 24pt 0; opacity: 0.5; }
+        .accent-text { color: ${payload.accent}; }
+      </style>
+    </head>
+    <body>
+      ${payload.subtitle ? `<div class="subtitle">${payload.subtitle}</div>` : ''}
+      <h1>${payload.title}</h1>
+      ${payload.meta ? `<div class="meta">${payload.meta}</div>` : ''}
+      <br>
+      <div class="content">
+        ${payload.editor}
+      </div>
+      ${payload.footer ? `<br><br><hr><div style="text-align:center; font-size:10pt; font-style:italic; color:#777777;">${payload.footer}</div>` : ''}
+    </body>
+    </html>
+  `;
+
+  const blob = new Blob(['\ufeff' + htmlContent], { type: 'application/msword;charset=utf-8' });
+  const dlAnchor = document.createElement('a');
+  dlAnchor.href = URL.createObjectURL(blob);
+  dlAnchor.download = filename;
+  document.body.appendChild(dlAnchor);
+  dlAnchor.click();
+  dlAnchor.remove();
+  
+  showToast("Exported as standard editable document");
+}
+
+function triggerDeviceImport() {
+  document.getElementById('device-file-input').click();
+}
+
+/* SMART DEVICE IMPORT HANDLER (Parses Binary Word .docx, legacy .doc, raw HTML, backups, and plain text) */
+function handleDeviceImport(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const fileNameNoExt = file.name.replace(/\.[^/.]+$/, "");
+  const fileExtension = file.name.split('.').pop().toLowerCase();
+
+  // Route 1: Standard Modern Microsoft Word (.docx) binary formatting parser
+  if (fileExtension === 'docx') {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const arrayBuffer = e.target.result;
+      
+      mammoth.convertToHtml({arrayBuffer: arrayBuffer})
+        .then(function(result) {
+          const parsedHtml = result.value; 
+          
+          const uniqueId = 'mss_file_' + Date.now();
+          const dataPayload = {
+            label: fileNameNoExt,
+            subtitle: '',
+            title: fileNameNoExt,
+            meta: 'Imported Word Document',
+            editor: parsedHtml || '<p><br></p>',
+            footer: '',
+            accent: '#c0522a',
+            timestamp: new Date().toLocaleDateString('en-US', {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'})
+          };
+          
+          localStorage.setItem(uniqueId, JSON.stringify(dataPayload));
+          
+          let registry = getManualsRegistry();
+          registry.push({ id: uniqueId, label: fileNameNoExt, timestamp: dataPayload.timestamp });
+          setManualsRegistry(registry);
+          
+          loadSelectedDoc(uniqueId);
+          showToast("Word Document parsed successfully");
+        })
+        .catch(function(err) {
+          console.error(err);
+          alert("Error parsing native formatting from this .docx file. Ensure it is a valid Word Document.");
+        });
+    };
+    reader.readAsArrayBuffer(file);
+    event.target.value = '';
+    return;
+  }
+
+  // Route 2: System JSON templates, legacy Word formats (.doc), standard HTML fragments, and raw text files
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const rawContent = e.target.result;
+    const uniqueId = 'mss_file_' + Date.now();
+    let dataPayload;
+
+    if (fileExtension === 'json') {
+      try {
+        const parsedJson = JSON.parse(rawContent);
+        if (parsedJson.editor || parsedJson.title) {
+          dataPayload = parsedJson;
+          if (!dataPayload.label) dataPayload.label = fileNameNoExt;
+        }
+      } catch(err) {}
+    }
+
+    // Handle extraction if it's an exported word layout (.doc) or an unformatted plain file
+    if (!dataPayload) {
+      let formattedBody = rawContent;
+      
+      if (fileExtension === 'doc' || fileExtension === 'html') {
+        // Look specifically for the content divider markup blocks generated inside workspace environments
+        const contentMatch = rawContent.match(/<div class="content">([\s\S]*?)<\/div>/);
+        if (contentMatch && contentMatch[1]) {
+          formattedBody = contentMatch[1].trim();
+        } else {
+          // Fallback strip cleanly to clear raw body layers if complex structural schemas are present
+          const bodyMatch = rawContent.match(/<body>([\s\S]*?)<\/body>/);
+          if (bodyMatch && bodyMatch[1]) {
+            formattedBody = bodyMatch[1].trim();
+          }
+        }
+      } else if (fileExtension === 'txt') {
+        formattedBody = rawContent.split('\n').map(para => para.trim() ? `<p>${para.trim()}</p>` : '').join('');
+      }
+      
+      // Pull dynamic title configurations straight out of document payload headers where possible
+      const titleMatch = rawContent.match(/<h1>([\s\S]*?)<\/h1>/);
+      const extractedTitle = titleMatch ? titleMatch[1].replace(/<[^>]*>/g, '').trim() : fileNameNoExt;
+
+      dataPayload = {
+        label: fileNameNoExt,
+        subtitle: '',
+        title: extractedTitle,
+        meta: 'Imported Text File',
+        editor: formattedBody || '<p><br></p>',
+        footer: '',
+        accent: '#c0522a',
+        timestamp: new Date().toLocaleDateString('en-US', {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'})
+      };
+    }
+
+    localStorage.setItem(uniqueId, JSON.stringify(dataPayload));
+    
+    let registry = getManualsRegistry();
+    registry.push({ id: uniqueId, label: dataPayload.label, timestamp: dataPayload.timestamp });
+    setManualsRegistry(registry);
+    
+    loadSelectedDoc(uniqueId);
+    showToast("Imported successfully");
+  };
+
+  reader.readAsText(file);
+  event.target.value = ''; 
+}
+
+function exportActiveFile() {
+  const payload = generateDocPayload();
+  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(payload, null, 2));
+  const dlAnchor = document.createElement('a');
+  dlAnchor.setAttribute("href", dataStr);
+  dlAnchor.setAttribute("download", `${payload.label.toLowerCase().replace(/\s+/g, '_')}_backup.json`);
+  document.body.appendChild(dlAnchor);
+  dlAnchor.click();
+  dlAnchor.remove();
+  showToast("Backup exported");
+}
+
+function renderSidebarList() {
+  const container = document.getElementById('sidebar-list');
+  container.innerHTML = '';
+  const registry = getManualsRegistry();
+  
+  if(registry.length === 0) {
+    container.innerHTML = '<div style="font-size:13px; color:var(--text-muted); text-align:center; padding-top:20px; font-style:italic;">No saved files found.</div>';
+    return;
+  }
+  
+  registry.forEach(item => {
+    const isActive = item.id === currentDocId;
+    const div = document.createElement('div');
+    div.className = `sb-item ${isActive ? 'active' : ''}`;
+    div.onclick = () => loadSelectedDoc(item.id);
+    
+    div.innerHTML = `
+      <div class="sb-meta-box">
+        <div class="sb-doc-title">${item.label}</div>
+        <div class="sb-doc-date">${item.timestamp}</div>
+      </div>
+      <button class="sb-del-btn" title="Delete Permanent Entry">✕</button>
+    `;
+    
+    div.querySelector('.sb-del-btn').onclick = (e) => deleteSelectedDoc(item.id, e);
+    container.appendChild(div);
+  });
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+(function initDoc() {
+  const registry = getManualsRegistry();
+  if (registry.length > 0) {
+    loadSelectedDoc(registry[registry.length - 1].id);
+  } else {
+    countWords();
+  }
+})();
+</script>
+</body>
+</html>
